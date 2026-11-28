@@ -22,6 +22,7 @@ import { IGS, IGS_FRAMES, IgStoryShoot } from "./bf/IgStoryShoot";
 import { LS2, LS2_FRAMES, LongsleeveTikTok2 } from "./bf/LongsleeveTikTok2";
 import { MOD, MOD_FRAMES, ModelsTikTok } from "./bf/ModelsTikTok";
 import { TR, TR_FRAMES, TrackieTikTok } from "./bf/TrackieTikTok";
+import { TR2, TR2_FRAMES, TrackieTikTok2 } from "./bf/TrackieTikTok2";
 import { CO, CO_FRAMES, CouchTikTok } from "./bf/CouchTikTok";
 import { LS3, LS3B, LS3_FRAMES, LongsleeveTikTok3 } from "./bf/LongsleeveTikTok3";
 import { BEAMER, SafetyBeamer } from "./card/SafetyBeamer";
@@ -97,6 +98,8 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="LongsleeveTikTok3B" component={LongsleeveTikTok3} defaultProps={{ clip: "ls4/clip.mp4" }} fps={LS3B.fps} width={LS3.width} height={LS3.height} durationInFrames={LS3B.frames} />
     {/* Couch-Dialog: Detail aus 4K, Passwort, Insta, 80 % weg, Jogger 30 €, Black Friday */}
     <Composition id="CouchTikTok" component={CouchTikTok} defaultProps={{}} fps={CO.fps} width={CO.width} height={CO.height} durationInFrames={CO_FRAMES} />
+    {/* Trackie-Video 2 (Garage): Longsleeve for free, Liste, heute, Schritte, 550 GSM, Details, 69 €, Folgen */}
+    <Composition id="TrackieTikTok2" component={TrackieTikTok2} defaultProps={{}} fps={TR2.fps} width={TR2.width} height={TR2.height} durationInFrames={TR2_FRAMES} />
     {/* Trackie-Video: Hook 69 €, Shopify-Mitteilungen, Kommentar, 550 GSM, Details, Folgen */}
     <Composition id="TrackieTikTok" component={TrackieTikTok} defaultProps={{}} fps={TR.fps} width={TR.width} height={TR.height} durationInFrames={TR_FRAMES} />
     {/* Model-Casting: ohne Zooms, Karten unter den Gesichtern, Plus weg, speichern, Kommentar, Instagram */}
