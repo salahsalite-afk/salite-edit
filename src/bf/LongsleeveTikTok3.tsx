@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Easing, Img, interpolate, OffthreadVideo, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Easing, Img, interpolate, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { loadFonts } from "../story/LineupPan";
 
 // Longsleeve-Video 3 (14,9 s, 25 fps wie die Quelle): "Das alles for free". Clean und dezent.
@@ -184,10 +184,13 @@ const LiveCard: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
-export const LongsleeveTikTok3: React.FC = () => {
+// V2 (Kunde): flüssigerer Take mit 30 fps, gleicher Schnitt; clip und fps kommen aus der Composition
+export const LS3B = { fps: 30, frames: Math.round(14.86 * 30) };
+export const LongsleeveTikTok3: React.FC<{ clip?: string }> = ({ clip = "ls3/clip.mp4" }) => {
   loadFonts();
   const fr = useCurrentFrame();
-  const t = fr / LS3.fps;
+  const { fps } = useVideoConfig();
+  const t = fr / fps;
   const [, k, fx, fy] = cam(t);
   const sh = t >= 1.08 && t < 1.3 ? (1 - (t - 1.08) / 0.22) * 10 : t < 0.2 ? (1 - t / 0.2) * 8 : 0;
   const fit = (v: number, size: number) => Math.min(0, Math.max(size - size * k, v));
@@ -200,7 +203,7 @@ export const LongsleeveTikTok3: React.FC = () => {
     <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
       <div style={{ position: "absolute", inset: 0, filter: filt || undefined, transform: b > 0 || trans > 0 ? `scale(${1 + 0.02 * Math.max(b, trans / 14)})` : undefined }}>
         <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, transformOrigin: "0 0", transform: `translate(${x}px, ${y}px) scale(${k})` }}>
-          <OffthreadVideo src={staticFile("ls3/clip.mp4")} muted style={{ width: 1080, height: 1920 }} />
+          <OffthreadVideo src={staticFile(clip)} muted style={{ width: 1080, height: 1920 }} />
         </div>
       </div>
       <Hook t={t} />

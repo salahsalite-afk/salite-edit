@@ -23,7 +23,7 @@ import { LS2, LS2_FRAMES, LongsleeveTikTok2 } from "./bf/LongsleeveTikTok2";
 import { MOD, MOD_FRAMES, ModelsTikTok } from "./bf/ModelsTikTok";
 import { TR, TR_FRAMES, TrackieTikTok } from "./bf/TrackieTikTok";
 import { CO, CO_FRAMES, CouchTikTok } from "./bf/CouchTikTok";
-import { LS3, LS3_FRAMES, LongsleeveTikTok3 } from "./bf/LongsleeveTikTok3";
+import { LS3, LS3B, LS3_FRAMES, LongsleeveTikTok3 } from "./bf/LongsleeveTikTok3";
 import { BEAMER, SafetyBeamer } from "./card/SafetyBeamer";
 import { BEAMER_CLEAN, SafetyBeamerClean } from "./card/SafetyBeamerClean";
 import { COMIC_CARD, COMIC_SLIDES, SafetyComicCard, SafetyComicSlides } from "./card/SafetyComic";
@@ -93,6 +93,8 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="WaChannel" component={WaChannel} defaultProps={{}} fps={WA.fps} width={WA.width} height={WA.height} durationInFrames={WA_FRAMES} />
     {/* Longsleeve-Video 3: for free, 39 € gestrichen, Häkchen-Liste, Details, LIVE 19:15 */}
     <Composition id="LongsleeveTikTok3" component={LongsleeveTikTok3} defaultProps={{}} fps={LS3.fps} width={LS3.width} height={LS3.height} durationInFrames={LS3_FRAMES} />
+    {/* Longsleeve-Video 3, flüssigerer Take (30 fps), gleicher Schnitt */}
+    <Composition id="LongsleeveTikTok3B" component={LongsleeveTikTok3} defaultProps={{ clip: "ls4/clip.mp4" }} fps={LS3B.fps} width={LS3.width} height={LS3.height} durationInFrames={LS3B.frames} />
     {/* Couch-Dialog: Detail aus 4K, Passwort, Insta, 80 % weg, Jogger 30 €, Black Friday */}
     <Composition id="CouchTikTok" component={CouchTikTok} defaultProps={{}} fps={CO.fps} width={CO.width} height={CO.height} durationInFrames={CO_FRAMES} />
     {/* Trackie-Video: Hook 69 €, Shopify-Mitteilungen, Kommentar, 550 GSM, Details, Folgen */}
