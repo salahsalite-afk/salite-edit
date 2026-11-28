@@ -28,3 +28,4 @@ public_au/
 # große Medien und Zwischenstände nicht ins Repo (wie die übrigen Videos)
 public/bf/*.mp4
 public/card/set_src/cut/
+public_ls3/
