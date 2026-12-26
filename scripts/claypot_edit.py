@@ -26,7 +26,7 @@ TAKES = [0.0, 2.133, 6.133, 9.467, 13.283]
 END = 17.02
 
 # ---------------- Titel (Hook) ----------------
-TITLE = ["Keiner weiß, wie man", "Claypot isst"]  # kompakte Überschrift im TikTok-Textstil (weißer Kasten), nicht gesprochen
+TITLE = ["Du isst Claypot falsch"]  # kompakte Überschrift im TikTok-Textstil (weißer Kasten), nicht gesprochen
 TITLE_OUT = 2.86  # raus, bevor die erste Karte kommt
 TITLE_Y = int(os.environ.get("TITLE_Y", "310"))
 
