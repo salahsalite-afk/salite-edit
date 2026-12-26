@@ -122,3 +122,51 @@ t = t_(d)
 sw = bp(rng.standard_normal(len(t)), 500, 4000) * np.sin(np.pi * t / d) ** 2
 save("swoosh.wav", sw, peak=0.7)
 print("ok", sorted(os.listdir(out)))
+
+# ---------- Zusatz für das Claypot-Video (Spannung und Info) ----------
+# Spannung: tiefe Fläche, Herzschlag, ansteigendes Rauschen, 2,1 s
+d = 2.1
+t = t_(d)
+drone = (np.sin(2 * np.pi * 55 * t) + 0.5 * np.sin(2 * np.pi * 110.5 * t)) * (0.3 + 0.7 * t / d)
+fc = 300 * (10 ** (t / d))
+noise = rng.standard_normal(len(t))
+riser = np.zeros(len(t))
+for k in range(0, len(t), 2400):  # Bandpass mit wanderndem Mittelpunkt, blockweise
+    seg = noise[k:k + 2400]
+    c = fc[k]
+    riser[k:k + len(seg)] = bp(seg, c * 0.7, min(c * 1.4, 20000))
+riser *= (t / d) ** 2.2
+beat = np.zeros(len(t))
+for at in (0.05, 0.27, 0.85, 1.05, 1.5, 1.66, 1.92):
+    n = int(at * SR)
+    tt = t_(0.18)
+    th = np.sin(2 * np.pi * (48 + 40 * np.exp(-tt / 0.03)) * tt) * np.exp(-tt / 0.06)
+    beat[n:n + len(th)] += th[: len(beat) - n]
+susp = 0.5 * lp(drone, 300) + 0.6 * riser + 1.0 * beat
+save("suspense.wav", susp * np.minimum(1, t / 0.02), peak=0.9)
+
+# Schlag: tiefer Boom mit Tonhöhenfall (Auflösung der Spannung)
+t = t_(0.9)
+f = 45 + 60 * np.exp(-t / 0.05)
+boom = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.22) + 0.4 * lp(rng.standard_normal(len(t)), 900) * np.exp(-t / 0.03)
+save("boom.wav", boom * np.minimum(1, t / 0.001))
+
+# Info-Plopp in drei Tonhöhen (aufsteigend, "aha")
+for i, f0 in enumerate((659.3, 830.6, 987.8)):
+    t = t_(0.35)
+    x = (np.sin(2 * np.pi * f0 * t) + 0.35 * np.sin(2 * np.pi * f0 * 4.0 * t) * np.exp(-t / 0.02)) * np.exp(-t / 0.09) * np.minimum(1, t / 0.002)
+    save(f"pluck{i + 1}.wav", x, peak=0.8)
+
+# Köcheln: kleine Blasen mit steigender Tonhöhe plus leises Rauschen
+d = 1.5
+t = t_(d)
+bub = np.zeros(len(t))
+for at in np.sort(rng.uniform(0, d - 0.05, 38)):
+    n = int(at * SR)
+    tt = t_(0.035)
+    f0 = rng.uniform(350, 900)
+    b = np.sin(2 * np.pi * np.cumsum(f0 * (1 + 1.5 * tt / 0.035)) / SR) * np.exp(-tt / 0.012) * rng.uniform(0.3, 1.0)
+    bub[n:n + len(b)] += b
+bub = lp(bub, 2500) + 0.08 * bp(rng.standard_normal(len(t)), 200, 1200)
+save("bubbles.wav", bub * np.minimum(1, t / 0.08) * np.minimum(1, (d - t) / 0.4), peak=0.8)
+print("ok Zusatz")
