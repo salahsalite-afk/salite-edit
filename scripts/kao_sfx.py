@@ -170,3 +170,37 @@ for at in np.sort(rng.uniform(0, d - 0.05, 38)):
 bub = lp(bub, 2500) + 0.08 * bp(rng.standard_normal(len(t)), 200, 1200)
 save("bubbles.wav", bub * np.minimum(1, t / 0.08) * np.minimum(1, (d - t) / 0.4), peak=0.8)
 print("ok Zusatz")
+
+# Spannung lang: baut sich bis 2,13 s auf und klingt im zweiten Take bis 4,2 s aus
+d, cut = 4.2, 2.13
+t = t_(d)
+drone = (np.sin(2 * np.pi * 55 * t) + 0.5 * np.sin(2 * np.pi * 110.5 * t))
+fc = 300 * (10 ** (np.minimum(t, cut) / cut))
+noise = rng.standard_normal(len(t))
+riser = np.zeros(len(t))
+for k in range(0, len(t), 2400):
+    seg = noise[k:k + 2400]
+    c = fc[k]
+    riser[k:k + len(seg)] = bp(seg, c * 0.7, min(c * 1.4, 20000))
+build = np.minimum(t, cut) / cut
+tail = np.where(t < cut, 1.0, np.exp(-(t - cut) / 0.55))
+riser *= np.where(t < cut, build ** 2.2, 0.35 * np.exp(-(t - cut) / 0.25))
+beat = np.zeros(len(t))
+for at in (0.05, 0.27, 0.85, 1.05, 1.5, 1.66, 1.92, 2.45, 2.62, 3.15, 3.32):
+    n = int(at * SR)
+    tt = t_(0.18)
+    th = np.sin(2 * np.pi * (48 + 40 * np.exp(-tt / 0.03)) * tt) * np.exp(-tt / 0.06)
+    beat[n:n + len(th)] += th[: len(beat) - n]
+susp = (0.5 * lp(drone, 300) * (0.3 + 0.7 * build) + 0.6 * riser + beat) * tail
+save("suspense_long.wav", susp * np.minimum(1, t / 0.02) * np.minimum(1, (d - t) / 0.3), peak=0.9)
+
+# Tropfen: zwei tiefe Plopps (Soße kommt dazu)
+dr_ = np.zeros(int(0.3 * SR))
+for at, f_hi in ((0.0, 520), (0.07, 430)):
+    tt = t_(0.12)
+    f = 160 + (f_hi - 160) * np.exp(-tt / 0.015)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.03) * np.minimum(1, tt / 0.001)
+    n = int(at * SR)
+    dr_[n:n + len(x)] += x * (1.0 if at == 0 else 0.7)
+save("drip.wav", dr_)
+print("ok Zusatz 2")

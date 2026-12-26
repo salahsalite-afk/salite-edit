@@ -19,21 +19,23 @@ MAIN, IMGS, FONTS, SFX, OUT = sys.argv[1:6]
 PREV = sys.argv[6] if len(sys.argv) > 6 else None
 ONLY = [int(x) for x in sys.argv[7:]]
 W, H, FPS = 1080, 1920, 60
-LOC_NAME = os.environ.get("LOC_NAME", "Mr. Kao")
-LOC_ADDR = os.environ.get("LOC_ADDR", "Am Hauptbahnhof, Hamburg")
-CAP_ADDR = os.environ.get("CAP_ADDR", "")
-CAP_NAME = os.environ.get("CAP_NAME", "MR. KAO")
+LOC_NAME = os.environ.get("LOC_NAME", "Mauzi Mami Dumpling")
+LOC_ADDR = os.environ.get("LOC_ADDR", "Lange Reihe 2, Hamburg")
 
 TAKES = [0.0, 2.133, 6.133, 9.467, 13.283]
 END = 17.02
 
 # ---------------- Titel (Hook) ----------------
-TITLE = [[("SO", 0.0), ("ISST", 0.14), ("MAN", 0.40)], [("CLAYPOT", 0.66), ("RICHTIG", 1.72)]]
-TITLE_OUT = 2.02
-TITLE_Y = 1060
+TITLE = [["KEINER", "WEISS,"], ["WIE", "MAN"], ["CLAYPOT", "ISST"]]  # Überschrift, nicht gesprochen
+TITLE_HI = "CLAYPOT"
+TITLE_OUT = 2.86  # raus, bevor die erste Karte kommt
+TITLE_Y = 1040
 
 # ---------------- Untertitel ----------------
 G = [
+    [("SO", 0.0), ("ISST", 0.14), ("MAN", 0.40)],
+    [("CLAYPOT,", 0.66)],
+    [("RICHTIG.", 1.72)],
     [("VIELE", 2.22), ("KENNEN", 2.40), ("UNSER", 2.70)],
     [("PROTEINREICHES", 2.96)],
     [("CLAYPOT", 3.90), ("MIT", 4.40), ("EI,", 4.64)],
@@ -49,11 +51,8 @@ G = [
     [("TESTE", 13.34), ("DAS", 13.54), ("GANZE", 13.74)],
     [("SELBER", 14.00), ("AUS,", 14.36)],
 ]
-if CAP_ADDR:
-    G.append([(w, 14.78 + 0.25 * i) for i, w in enumerate(CAP_ADDR.split())])
-G.append([("BEI", 15.60)] + [(w, 15.85 + 0.2 * i) for i, w in enumerate(CAP_NAME.split())])
-G.append([("IN", 16.40), ("HAMBURG.", 16.60)])
-G_END = {3: 6.4, 6: 9.35, 11: 13.15, 13: 14.78, len(G) - 1: END}  # Straßenname unklar: dort spricht die Standort-Karte
+G += [[("LANGE", 14.82), ("REIHE", 15.15), ("2,", 15.50)], [("BEIM", 15.68), ("MAUZI", 15.90)], [("IN", 16.40), ("HAMBURG.", 16.60)]]
+G_END = {2: 2.133, 6: 6.4, 9: 9.35, 14: 13.15, len(G) - 1: END}
 CAP_Y = int(H * 0.705)
 BEIGE_TOP, BEIGE_BOT = np.array([247, 232, 203]), np.array([214, 181, 134])
 
@@ -74,13 +73,14 @@ LABEL_CARD = 2
 # Zoom: (start, ende, faktor, fokus_x, fokus_y)
 ZOOMS = [(6.72, 7.96, 1.10, 0.5, 0.30), (9.94, 10.60, 1.10, 0.5, 0.30), (10.60, 13.283, 1.22, 0.54, 0.70),
          (14.72, 15.60, 1.10, 0.5, 0.30), (15.60, END + 1, 1.14, 0.5, 0.30)]
-LOC_T = 14.78  # Karte poppt, wenn er die Adresse sagt
-NAME_T = 15.85  # kleiner Puls auf den Namen
+LOC_T = 14.82  # Karte poppt, wenn er die Adresse sagt
+NAME_T = 15.90  # kleiner Puls auf "Mauzi"
 
 # Ton: (datei, zeit, dB unter Stimme)
-SOUNDS = [("suspense.wav", 0.0, 13), ("boom.wav", 2.133, 11), ("pop.wav", 2.96, 13), ("click.wav", 3.90, 14), ("click.wav", 4.62, 15),
+SOUNDS = [("suspense_long.wav", 0.0, 13), ("swoosh.wav", 0.0, 19), ("boom.wav", 2.133, 11), ("swoosh.wav", 2.80, 19),
+          ("pop.wav", 2.96, 13), ("sizzle.wav", 3.00, 21), ("click.wav", 3.90, 14), ("click.wav", 4.62, 15),
           ("pluck1.wav", 4.70, 15), ("pluck2.wav", 5.10, 15), ("pluck3.wav", 5.76, 15), ("pop.wav", 7.96, 13), ("bubbles.wav", 8.02, 16),
-          ("swoosh.wav", 9.90, 21), ("swoosh.wav", 10.56, 20), ("pop.wav", 13.34, 13), ("sparkle.wav", 13.37, 21), ("ding.wav", 14.78, 15), ("click.wav", 15.85, 17)]
+          ("swoosh.wav", 9.90, 21), ("swoosh.wav", 10.56, 20), ("drip.wav", 11.05, 15), ("pop.wav", 13.34, 13), ("sparkle.wav", 13.37, 21), ("ding.wav", 14.82, 15), ("click.wav", 15.90, 17)]
 
 N = int(json.loads(subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames", "-of", "json", MAIN],
                                   capture_output=True, text=True, check=True).stdout)["streams"][0]["nb_read_frames"])
@@ -235,16 +235,13 @@ def word_row(words, active, font, stroke, gap=None):
 
 CFONT = ImageFont.truetype(f"{FONTS}/poppins800.ttf", 60)
 CAPS = [[word_row([w for w, _ in g], k, CFONT, 4) for k in range(len(g))] for g in G]
-TFONT = ImageFont.truetype(f"{FONTS}/poppins800.ttf", 112)
-TWORDS = [w for line in TITLE for w in line]
+TFONT = ImageFont.truetype(f"{FONTS}/poppins800.ttf", 104)
 
 
-def title_image(active):
-    rows, n = [], 0
+def title_image():
+    rows = []
     for line in TITLE:
-        a = active - n if n <= active < n + len(line) else -1
-        rows.append(word_row([w for w, _ in line], a, TFONT, 7))
-        n += len(line)
+        rows.append(word_row(line, line.index(TITLE_HI) if TITLE_HI in line else -1, TFONT, 7))
     w = max(r.width for r in rows)
     hh = sum(r.height for r in rows) - 70
     im = Image.new("RGBA", (w, hh), (0, 0, 0, 0))
@@ -255,7 +252,7 @@ def title_image(active):
     return im
 
 
-TITLES = [title_image(k) for k in range(len(TWORDS))]
+TITLE_IMG = title_image()
 
 
 def caption_state(t):
@@ -292,6 +289,8 @@ def loc_card(K=1.3):
 
 
 LOC = loc_card()
+if LOC.width > 1040:
+    LOC = loc_card(1.3 * 1040 / LOC.width)
 
 
 # ---------------- Kamera ----------------
@@ -370,8 +369,7 @@ for i in range(N):
         paste_center(base, img, W / 2, CY, s, rot, a)
 
     if t < TITLE_OUT + 0.12:
-        k = max(i2 for i2, (_, wt) in enumerate([w for line in TITLE for w in line]) if wt <= t)
-        tim = TITLES[k]
+        tim = TITLE_IMG
         if t < TITLE_OUT:
             s = (0.6 + 0.4 * ease_out_back(t / 0.22, 1.8)) * (1 + 0.025 * np.sin(t * 5.5))
             paste_center(base, tim, W / 2, TITLE_Y, s, 0, min(1.0, 0.4 + t / 0.06))
