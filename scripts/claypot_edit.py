@@ -26,10 +26,9 @@ TAKES = [0.0, 2.133, 6.133, 9.467, 13.283]
 END = 17.02
 
 # ---------------- Titel (Hook) ----------------
-TITLE = [["KEINER", "WEISS,"], ["WIE", "MAN"], ["CLAYPOT", "ISST"]]  # Überschrift, nicht gesprochen
-TITLE_HI = "CLAYPOT"
+TITLE = ["Keiner weiß, wie man", "Claypot isst"]  # kompakte Überschrift im TikTok-Textstil (weißer Kasten), nicht gesprochen
 TITLE_OUT = 2.86  # raus, bevor die erste Karte kommt
-TITLE_Y = 1040
+TITLE_Y = int(os.environ.get("TITLE_Y", "310"))
 
 # ---------------- Untertitel ----------------
 G = [
@@ -53,7 +52,7 @@ G = [
 ]
 G += [[("LANGE", 14.82), ("REIHE", 15.15), ("2,", 15.50)], [("BEIM", 15.68), ("MAUZI", 15.90)], [("IN", 16.40), ("HAMBURG.", 16.60)]]
 G_END = {2: 2.133, 6: 6.4, 9: 9.35, 14: 13.15, len(G) - 1: END}
-CAP_Y = int(H * 0.705)
+CAP_Y = int(os.environ.get("CAP_Y", "1430"))  # Kunde: einen Tick tiefer als im Kanal-Video
 BEIGE_TOP, BEIGE_BOT = np.array([247, 232, 203]), np.array([214, 181, 134])
 
 # ---------------- Einblendungen ----------------
@@ -235,21 +234,32 @@ def word_row(words, active, font, stroke, gap=None):
 
 CFONT = ImageFont.truetype(f"{FONTS}/poppins800.ttf", 60)
 CAPS = [[word_row([w for w, _ in g], k, CFONT, 4) for k in range(len(g))] for g in G]
-TFONT = ImageFont.truetype(f"{FONTS}/poppins800.ttf", 104)
+TFONT = ImageFont.truetype(f"{FONTS}/poppins800.ttf", 50)
 
 
 def title_image():
-    rows = []
-    for line in TITLE:
-        rows.append(word_row(line, line.index(TITLE_HI) if TITLE_HI in line else -1, TFONT, 7))
-    w = max(r.width for r in rows)
-    hh = sum(r.height for r in rows) - 70
-    im = Image.new("RGBA", (w, hh), (0, 0, 0, 0))
-    y = 0
-    for r in rows:
-        im.alpha_composite(r, ((w - r.width) // 2, y))
-        y += r.height - 70
-    return im
+    # jede Zeile in einem eigenen weißen, abgerundeten Kasten, Kästen berühren sich (wie TikTok-Text mit Hintergrund)
+    d = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    asc, desc = TFONT.getmetrics()
+    lh, px, py = asc + desc, 26, 10
+    widths = [d.textlength(l, font=TFONT) for l in TITLE]
+    w = int(max(widths) + 2 * px) + 40
+    h = len(TITLE) * (lh + 2 * py) + 40
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    dr, ds = ImageDraw.Draw(im), ImageDraw.Draw(sh)
+    for i, (l, lw) in enumerate(zip(TITLE, widths)):
+        x0 = (w - lw) / 2 - px
+        y0 = 20 + i * (lh + 2 * py)
+        ds.rounded_rectangle([x0, y0 + 6, x0 + lw + 2 * px, y0 + lh + 2 * py + 6], radius=18, fill=(0, 0, 0, 70))
+        dr.rounded_rectangle([x0, y0, x0 + lw + 2 * px, y0 + lh + 2 * py + 1], radius=18, fill=(255, 255, 255, 255))
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)))
+    out.alpha_composite(im)
+    dr = ImageDraw.Draw(out)
+    for i, (l, lw) in enumerate(zip(TITLE, widths)):
+        dr.text(((w - lw) / 2, 20 + i * (lh + 2 * py) + py - 2), l, font=TFONT, fill=(22, 22, 22))
+    return out
 
 
 TITLE_IMG = title_image()
@@ -341,12 +351,6 @@ for i in range(N):
     z, fx, fy = zoom_at(t)
     base = apply_zoom(base, z, fx, fy).convert("RGBA")
 
-    # Hook: leicht abdunkeln, damit der Titel knallt
-    if t < TITLE_OUT + 0.12:
-        k = 1.0 if t < TITLE_OUT else 1 - (t - TITLE_OUT) / 0.12
-        arr = np.asarray(base).astype(np.float32)
-        arr[..., :3] *= 1 - 0.22 * k
-        base = Image.fromarray(arr.astype(np.uint8), "RGBA")
 
     ci = active_card(t)
     if ci is not None:
@@ -371,11 +375,10 @@ for i in range(N):
     if t < TITLE_OUT + 0.12:
         tim = TITLE_IMG
         if t < TITLE_OUT:
-            s = (0.6 + 0.4 * ease_out_back(t / 0.22, 1.8)) * (1 + 0.025 * np.sin(t * 5.5))
-            paste_center(base, tim, W / 2, TITLE_Y, s, 0, min(1.0, 0.4 + t / 0.06))
+            paste_center(base, tim, W / 2, TITLE_Y, 0.8 + 0.2 * ease_out_back(t / 0.18, 1.4), 0, min(1.0, 0.5 + t / 0.06))
         else:
             p = (t - TITLE_OUT) / 0.12
-            paste_center(base, tim, W / 2, TITLE_Y, 1 + 0.35 * p, 0, 1 - p)
+            paste_center(base, tim, W / 2, TITLE_Y, 1 - 0.15 * p, 0, 1 - p)
 
     if t >= LOC_T:
         rel = t - LOC_T
