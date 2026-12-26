@@ -26,7 +26,7 @@ TAKES = [0.0, 2.133, 6.133, 9.467, 13.283]
 END = 17.02
 
 # ---------------- Titel (Hook) ----------------
-TITLE = ["Du isst Claypot falsch"]  # kompakte Überschrift im TikTok-Textstil (weißer Kasten), nicht gesprochen
+TITLE = ["Hör auf, Claypot so zu essen!"]  # kompakte Überschrift im TikTok-Textstil (weißer Kasten), nicht gesprochen
 TITLE_OUT = 2.86  # raus, bevor die erste Karte kommt
 TITLE_Y = int(os.environ.get("TITLE_Y", "310"))
 
@@ -258,7 +258,12 @@ def title_image():
     out.alpha_composite(im)
     dr = ImageDraw.Draw(out)
     for i, (l, lw) in enumerate(zip(TITLE, widths)):
-        dr.text(((w - lw) / 2, 20 + i * (lh + 2 * py) + py - 2), l, font=TFONT, fill=(22, 22, 22))
+        x, y = (w - lw) / 2, 20 + i * (lh + 2 * py) + py - 2
+        if l.endswith("!"):  # Ausrufezeichen in Rot
+            dr.text((x, y), l[:-1], font=TFONT, fill=(22, 22, 22))
+            dr.text((x + d.textlength(l[:-1], font=TFONT), y), "!", font=TFONT, fill=(230, 30, 45))
+        else:
+            dr.text((x, y), l, font=TFONT, fill=(22, 22, 22))
     return out
 
 
