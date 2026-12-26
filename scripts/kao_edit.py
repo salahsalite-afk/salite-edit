@@ -50,14 +50,18 @@ CARDS = [
 CW, CH = 994, 1325  # 92 % Breite, 3:4
 CY = 940
 # Zoomsprünge: (start, ende, faktor, fokus_y)
-ZOOMS = [(0.66, 0.983, 1.10, 0.33), (2.04, 3.70, 1.12, 0.33), (11.54, 12.483, 1.10, 0.33), (13.34, 15.0, 1.12, 0.33)]
-CHIP_T = 13.34
+ZOOMS = [(0.66, 0.983, 1.10, 0.33), (2.04, 3.70, 1.12, 0.33), (4.06, 4.40, 1.10, 0.33), (6.92, 7.28, 1.10, 0.33), (9.68, 10.04, 1.10, 0.33),
+         (11.54, 12.483, 1.12, 0.33), (13.34, 15.0, 1.10, 0.33)]
+TAKES = [0.0, 0.983, 3.70, 6.583, 9.533, 12.483]  # harte Schnitte im Hauptvideo
+CHIP_T = 13.34  # Standort-Karte poppt auf "Mr."
+ADDR_T = 14.26  # kurzer Puls auf "Neß 1"
+SNOW_FADE = (0.983, 2.8)  # Schnee nur im Hook, im zweiten Take ausblenden
 
 # ---------------- Ton ----------------
 # (datei, zeit, dB unter Stimme)
 SOUNDS = [("sleigh.wav", 0.0, 17), ("chime.wav", 2.04, 19), ("pop.wav", 4.40, 13), ("sparkle.wav", 4.43, 21),
           ("click.wav", 5.20, 14), ("pop.wav", 7.28, 13), ("sizzle.wav", 7.30, 17), ("click.wav", 8.32, 14),
-          ("pop.wav", 10.04, 13), ("swoosh.wav", 11.47, 22), ("pop.wav", 12.54, 13), ("ding.wav", 13.34, 15)]
+          ("pop.wav", 10.04, 13), ("swoosh.wav", 11.47, 22), ("pop.wav", 12.54, 13), ("ding.wav", 13.34, 15), ("click.wav", 14.26, 17)]
 
 probe = json.loads(subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames", "-of", "json", MAIN], capture_output=True, text=True, check=True).stdout)
 N = int(probe["streams"][0]["nb_read_frames"])
@@ -183,25 +187,28 @@ def caption_state(t):
     return None
 
 
-# ---------------- Standort-Chip ----------------
-def chip():
-    f = ImageFont.truetype(f"{FONTS}/poppins800.ttf", 44)
-    txt = "MR. KAO HAMBURG"
+# ---------------- Standort-Karte ----------------
+def chip(K=1.3):
+    f1 = ImageFont.truetype(f"{FONTS}/poppins800.ttf", int(66 * K))
+    f2 = ImageFont.truetype(f"{FONTS}/inter600.ttf", int(44 * K))
+    l1, l2 = "Mr. Kao", "Neß 1, Hamburg"
     d = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
-    tw = d.textlength(txt, font=f)
-    w, h = int(tw + 150), 96
-    im = Image.new("RGBA", (w + 60, h + 60), (0, 0, 0, 0))
+    tw = max(d.textlength(l1, font=f1), d.textlength(l2, font=f2))
+    w, h = int(tw + 200 * K), int(196 * K)
+    P = 50
+    im = Image.new("RGBA", (w + 2 * P, h + 2 * P), (0, 0, 0, 0))
     sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rounded_rectangle([30, 38, 30 + w, 38 + h], radius=h // 2, fill=(0, 0, 0, 120))
-    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(12)))
+    ImageDraw.Draw(sh).rounded_rectangle([P, P + 14, P + w, P + 14 + h], radius=int(44 * K), fill=(0, 0, 0, 130))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(20)))
     dr = ImageDraw.Draw(im)
-    dr.rounded_rectangle([30, 30, 30 + w, 30 + h], radius=h // 2, fill=(255, 255, 255, 255))
+    dr.rounded_rectangle([P, P, P + w, P + h], radius=int(44 * K), fill=(255, 255, 255, 255))
     # Standort-Nadel in TikTok-Rot
-    cx, cy = 30 + 58, 30 + h // 2 - 6
-    dr.ellipse([cx - 19, cy - 19, cx + 19, cy + 19], fill=(254, 44, 85))
-    dr.polygon([(cx - 16, cy + 9), (cx + 16, cy + 9), (cx, cy + 34)], fill=(254, 44, 85))
-    dr.ellipse([cx - 7, cy - 7, cx + 7, cy + 7], fill=(255, 255, 255))
-    dr.text((30 + 100, 30 + (h - 62) // 2), txt, font=f, fill=(22, 24, 35))
+    cx, cy, r = P + 82 * K, P + h / 2 - 14 * K, 34 * K
+    dr.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(254, 44, 85))
+    dr.polygon([(cx - r * 0.86, cy + r * 0.5), (cx + r * 0.86, cy + r * 0.5), (cx, cy + r * 1.9)], fill=(254, 44, 85))
+    dr.ellipse([cx - 13 * K, cy - 13 * K, cx + 13 * K, cy + 13 * K], fill=(255, 255, 255))
+    dr.text((P + 158 * K, P + 22 * K), l1, font=f1, fill=(22, 24, 35))
+    dr.text((P + 160 * K, P + 112 * K), l2, font=f2, fill=(92, 96, 110))
     return im
 
 
@@ -228,9 +235,10 @@ for layer, (count, rmin, rmax, speed, blur, alpha) in enumerate(((150, 2, 4, 140
         FLAKES.append((rng.uniform(0, W), rng.uniform(0, H * 1.2), int(rng.integers(rmin, rmax + 1)), speed * rng.uniform(0.8, 1.2), rng.uniform(-30, 30), rng.uniform(0, 6.3), blur, alpha, rng.uniform()))
 
 
-def draw_snow(base, t, density):
+def draw_snow(base, t, fade):
     for x0, y0, r, v, drift, ph, blur, a, keep in FLAKES:
-        if keep > density:
+        a = int(a * fade / 12) * 12
+        if a <= 0:
             continue
         y = (y0 + v * (t + 3.0)) % (H * 1.2) - H * 0.1
         x = (x0 + drift * t + 18 * np.sin(ph + t * 2.2)) % W
@@ -240,10 +248,14 @@ def draw_snow(base, t, density):
 
 # ---------------- Bild für Bild ----------------
 def zoom_at(t):
+    # leichtes Hineinfahren in jedem Take, darauf schnelle Zoomsprünge auf betonte Wörter
+    ts = max(x for x in TAKES if x <= t)
+    te = min([x for x in TAKES if x > t] + [15.0])
+    drift = 1.0 + 0.035 * (t - ts) / (te - ts)
     for t0, t1, z, fy in ZOOMS:
         if t0 <= t < t1:
-            return z, fy
-    return 1.0, 0.33
+            return drift * (1 + (z - 1) * ease_out_cubic((t - t0) / 0.09)), fy
+    return drift, 0.33
 
 
 def apply_zoom(im, z, fy):
@@ -317,16 +329,22 @@ for i in range(N):
             img.putalpha(img.getchannel("A").point(lambda v: int(v * alpha)))
         base.alpha_composite(img, (int(W / 2 - img.width / 2), int(CY - img.height / 2)))
 
-    draw_snow(base, t, 1.0 if i < HOOK_END else 0.4)
+    if t < SNOW_FADE[1]:
+        draw_snow(base, t, 1.0 if t < SNOW_FADE[0] else 1 - ease_out_cubic((t - SNOW_FADE[0]) / (SNOW_FADE[1] - SNOW_FADE[0])))
 
     if t >= CHIP_T:
         rel = t - CHIP_T
-        s = 0.5 + 0.5 * ease_out_back(rel / 0.2)
+        s = 0.4 + 0.6 * ease_out_back(rel / 0.22, 2.0)
+        if t >= ADDR_T:  # kleiner Puls, wenn die Adresse gesagt wird
+            s *= 1 + 0.07 * np.sin(np.pi * min(1.0, (t - ADDR_T) / 0.22))
+        rot = -6 * (1 - ease_out_cubic(rel / 0.22))
         im = CHIP.resize((int(CHIP.width * s), int(CHIP.height * s)), Image.BICUBIC) if s != 1 else CHIP
+        if rot:
+            im = im.rotate(rot, Image.BICUBIC, expand=True)
         if rel < 0.06:
             im = im.copy()
             im.putalpha(im.getchannel("A").point(lambda v: int(v * rel / 0.06)))
-        base.alpha_composite(im, (int(W / 2 - im.width / 2), int(300 - im.height / 2)))
+        base.alpha_composite(im, (int(W / 2 - im.width / 2), int(1105 - im.height / 2)))
 
     cs = caption_state(t)
     if cs:
