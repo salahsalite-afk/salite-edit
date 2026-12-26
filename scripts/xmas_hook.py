@@ -1,12 +1,14 @@
 """Weihnachts-Hook für ein kurzes Intro (Restaurant, All you can eat, Hamburg).
 
 python scripts/xmas_hook.py <eingang.mov> <fonts_dir> <ausgang.mp4> [vorschau_ordner]
+Umgebung: LABEL=0 ohne "ALL YOU CAN EAT · HAMBURG", TEXT=0 ohne jeden Text (nur Schnee).
 - Bild 1:1 aus der Quelle (gleiche Auflösung und Bildrate, keine Farbkorrektur), darüber:
   fallender Schnee mit Tiefe (vorne größer und weicher), oben ein Label "ALL YOU CAN EAT · HAMBURG",
   "HO HO HO!" springt Wort für Wort auf die Stimme (Zeiten aus dem Transkript), beim letzten "HO" ein kleiner Glitzer.
 - Ton unverändert kopiert.
 """
 import json
+import os
 import subprocess
 import sys
 
@@ -15,6 +17,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 src, fonts, out = sys.argv[1:4]
 prev_dir = sys.argv[4] if len(sys.argv) > 4 else None
+SHOW_TEXT = os.environ.get("TEXT", "1") != "0"
+SHOW_LABEL = SHOW_TEXT and os.environ.get("LABEL", "1") != "0"
 info = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,r_frame_rate", "-of", "json", src], capture_output=True, text=True, check=True).stdout)["streams"][0]
 W, H = info["width"], info["height"]
 num, den = map(int, info["r_frame_rate"].split("/"))
@@ -123,12 +127,14 @@ for i in range(N):
     base = Image.alpha_composite(base, snow_layer(t + 3.0))
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     la = 1.0  # ab dem ersten Bild lesbar (Hook ohne Ton verständlich)
-    paste_scaled(ov, LABEL, W / 2, int(H * 0.165), 0.92 + 0.08 * ease_back(t / 0.2), la)
+    if SHOW_LABEL:
+        paste_scaled(ov, LABEL, W / 2, int(H * 0.165), 0.92 + 0.08 * ease_back(t / 0.2), la)
     for j, t0 in enumerate(WORDS):
-        if t >= t0:
+        if SHOW_TEXT and t >= t0:
             p = (t - t0) / 0.16
             paste_scaled(ov, HO_LAST if j == 2 else HO, xs[j], cy_ho, (1.6 - 0.6 * ease_back(p)) * (0.74 if j < 2 else 0.86), min(1.0, p * 2.5))
-    sparkle(ov, xs[2], cy_ho, WORDS[2] + 0.02, t)
+    if SHOW_TEXT:
+        sparkle(ov, xs[2], cy_ho, WORDS[2] + 0.02, t)
     base = Image.alpha_composite(base, ov)
     rgb = base.convert("RGB")
     enc.stdin.write(rgb.tobytes())
